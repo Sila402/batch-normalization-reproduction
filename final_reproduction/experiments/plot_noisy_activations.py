@@ -137,6 +137,7 @@ def write_activation_outputs(samples, channels, seed, lr, steps, out):
                 ax.set_ylabel(f"Conv {layer}\nActivation")
             if row == len(LAYERS) - 1:
                 ax.set_xlabel("Training step")
+                ax.set_xticks(np.linspace(0, steps[-1], 4))
                 ax.xaxis.set_major_formatter(FuncFormatter(lambda x, _: f"{x:,.0f}"))
     fig.supxlabel("Lines show medians. Shading shows the 25–75% and 5–95% ranges.",
                   fontsize=10)

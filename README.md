@@ -70,3 +70,5 @@ python -m final_reproduction.experiments.plot_noisy_activations --seed 2 --runs-
 ```
 
 The activation plot uses one fixed channel and the same 128 CIFAR-10 training images at every checkpoint. It measures activations just before ReLU, after BatchNorm and noise where applicable, in convolutional layers 2, 5, and 8 of this repository's VGG variant. These are early, middle, and deep layers chosen for this architecture. The analysis saves `figure2_activations.png` and `figure2_activation_stats.csv` with the accuracy outputs in `final_reproduction/results/multi_seed/` by default.
+
+The [published Figure 2 panels](final_reproduction/results/figure2/) use the team's completed seed 0 training runs. The training accuracy panel uses the 100-step windows in the metrics CSVs. To reproduce the activation panels from the shared seed 0 snapshots, add `--seed 0 --snapshot-every 2500` to the activation command above in place of `--seed 2`.

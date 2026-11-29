@@ -118,6 +118,7 @@ def plot_accuracy(ax, runs, steps, models, metric):
             ax.fill_between(steps, [m - s for m, s in estimates],
                             [m + s for m, s in estimates], color=color, alpha=0.14)
     ax.set(xlabel="Training step", xlim=(0, steps[-1]), ylim=(0, 102))
+    ax.set_xticks([round(steps[-1] * index / 3) for index in range(4)])
     ax.xaxis.set_major_formatter(FuncFormatter(lambda step, _: f"{step:,.0f}"))
     ax.grid(axis="y", color="#DCE3EB", linewidth=0.8)
     ax.set_axisbelow(True)
@@ -126,9 +127,9 @@ def plot_accuracy(ax, runs, steps, models, metric):
 
 
 def write_figures(runs, seeds, steps, lr, output):
-    seed_label = ", ".join(map(str, seeds))
+    seed_label = f"Seed {seeds[0]}" if len(seeds) == 1 else "Seeds " + ", ".join(map(str, seeds))
     spread_label = "Mean ± sample SD" if len(seeds) > 1 else "Single run"
-    subtitle = f"CIFAR-10 · LR {lr} · Seeds {seed_label} · {spread_label}"
+    subtitle = f"CIFAR-10 · LR {lr} · {seed_label} · {spread_label}"
     baselines = ("without_bn", "with_bn")
 
     fig, axes = plt.subplots(1, 2, figsize=(10.5, 4.1), sharey=True, layout="constrained")
