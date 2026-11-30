@@ -126,22 +126,27 @@ def plot_accuracy(ax, runs, steps, models, metric):
     ax.legend(frameon=False, loc="lower right")
 
 
-def write_figures(runs, seeds, steps, lr, output):
+def figure_subtitle(seeds, lr):
     seed_label = f"Seed {seeds[0]}" if len(seeds) == 1 else "Seeds " + ", ".join(map(str, seeds))
     spread_label = "Mean ± sample SD" if len(seeds) > 1 else "Single run"
-    subtitle = f"CIFAR-10 · LR {lr} · {seed_label} · {spread_label}"
-    baselines = ("without_bn", "with_bn")
+    return f"CIFAR-10 · LR {lr} · {seed_label} · {spread_label}"
 
+
+def write_figure1(runs, steps, subtitle, output):
     fig, axes = plt.subplots(1, 2, figsize=(10.5, 4.1), sharey=True, layout="constrained")
     fig.suptitle(f"Figure 1(a–b) · Training and test accuracy\n{subtitle}")
     for ax, metric, label in zip(axes, ("train_accuracy", "test_accuracy"),
                                  ("(a) Training", "(b) Test")):
-        plot_accuracy(ax, runs, steps, baselines, metric)
+        plot_accuracy(ax, runs, steps, ("without_bn", "with_bn"), metric)
         ax.set_title(label, loc="left")
     axes[0].set_ylabel("Accuracy (%)")
     fig.savefig(output / "figure1_accuracy.png", dpi=200)
     plt.close(fig)
 
+
+def write_figures(runs, seeds, steps, lr, output):
+    subtitle = figure_subtitle(seeds, lr)
+    write_figure1(runs, steps, subtitle, output)
     fig, ax = plt.subplots(figsize=(7.4, 4.4), layout="constrained")
     fig.suptitle(f"Figure 2 · Training accuracy with noisy BatchNorm\n{subtitle}")
     plot_accuracy(ax, runs, steps, MODELS, "train_accuracy")
