@@ -63,7 +63,7 @@ The analysis checks all nine runs against the same 100-step evaluation grid. It 
 
 The Colab analysis notebook reads any missing seed 1 CSVs for the 15,000-step, LR 0.1 configuration from the team's published commit. For a local run, pass those CSVs as an additional `--runs-root` alongside `--runs-root final_reproduction/results/runs`. Each root contains the run folders directly. [Seed 1 source commit](https://github.com/Sila402/batch-normalization-reproduction/commit/f54b8064037f53fb463eaf167afc544a983b6064)
 
-Seed 2 used the shared trainer on a local NVIDIA GeForce RTX 3050 Ti Laptop GPU with PyTorch 2.7.1 and CUDA 12.6. The standard model resumed from its step-14,500 checkpoint after a session interruption. Figure 1 uses the complete standard and BatchNorm runs from seeds 0, 1, and 2. [Three-seed Figure 1](final_reproduction/results/multi_seed/figure1_accuracy.png)
+Seed 2 used the shared trainer on a local NVIDIA GeForce RTX 3050 Ti Laptop GPU with PyTorch 2.7.1 and CUDA 12.6. The standard and noisy BatchNorm runs resumed from steps 14,500 and 2,700 after session interruptions. The summary and accuracy plots use the complete runs from seeds 0, 1, and 2. [Summary CSV](final_reproduction/results/multi_seed/summary.csv) · [Figure 1](final_reproduction/results/multi_seed/figure1_accuracy.png) · [Figure 2 accuracy](final_reproduction/results/multi_seed/figure2_training_accuracy.png)
 
 The noisy BN training code perturbs normalized activations with a new random shift and scale at each step. During test evaluation, the existing trainer disables the noise and uses BatchNorm's running statistics. Figure 2 uses training accuracy, as in the paper. The table also reports the trainer's test accuracy under that evaluation convention.
 
