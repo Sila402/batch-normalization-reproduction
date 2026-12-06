@@ -111,6 +111,8 @@ All commands are run from the repository root. CIFAR-10 is downloaded automatica
 
 6. **Fig. 4, mean ± std over seeds 0–2:** `python -m final_reproduction.experiments.summarize_figure4`
 
+Steps 3–5 can also be run in one go on Colab with the snapshot analysis notebook (set `SEED`, then Runtime → Run all): [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Sila402/batch-normalization-reproduction/blob/main/colab/snapshot_analysis.ipynb)
+
 For steps 3–5, seed 42 reads the original runs in `results/with_bn/` and `results/without_bn/`. Any other seed reads `<results-root>/runs/<model>_lr0.1_seed<N>/checkpoints/` and writes to `<results-root>/<figure>/lr0.1_seed<N>/`. On Colab, with the checkpoints on Drive, add `--results-root /content/drive/MyDrive/BatchNorm_Reproduction`.
 
 Checkpoints (`*.pt`) are not stored in Git because of their size.
