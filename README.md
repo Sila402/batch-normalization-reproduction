@@ -58,6 +58,31 @@ The reproduction focuses on selected experiments rather than a complete replicat
 | Fig. 4 | Loss landscape, gradient predictiveness, β-smoothness | 0, 1, 2, 42 | [`results/figure4/`](final_reproduction/results/figure4/), mean over seeds in [`lr0.1_mean/`](final_reproduction/results/figure4/lr0.1_mean/) |
 | (extra) | Learning-rate sensitivity, 500 steps | 42 | [`results/lr_sensitivity/`](final_reproduction/results/lr_sensitivity/) |
 
+## Results compared with the paper
+
+| Claim / quantity | Paper | This reproduction |
+|---|---|---|
+| Test accuracy with BatchNorm (Fig. 1) | 83% | 82.5 ± 0.8% (seeds 0–2, mean of the last 10 evaluations) |
+| Test accuracy without BatchNorm (Fig. 1) | 80% | 74.6 ± 0.5% (see differences 1–2 below) |
+| Noisy BatchNorm trains about as fast as BatchNorm (Fig. 2) | Yes | Yes: training accuracy at step 2,000 is 86.9% (BN), 81.8% (noisy BN), 54.7% (standard), mean of seeds 0–2 |
+| BatchNorm does not reduce internal covariate shift (Fig. 3) | Yes | Yes, single seed (42): conv layer 5, steps 500–5,000, mean cosine between G and G′ is 0.38 with BN vs. 0.68 without; conv layer 8 is about equal (0.17) |
+| BatchNorm makes the loss landscape smoother (Fig. 4) | Yes | Yes during steps 500–5,000: loss range 0.15 ± 0.07 (BN) vs. 1.72 ± 0.14 (standard); max gradient change 2.1 ± 0.3 vs. 13.7 ± 0.7 (seeds 0–2) |
+
+## Differences from the paper
+
+**Same as the paper (Appendix A):** CIFAR-10, plain SGD, learning rate 0.1, batch size 128, 15,000 steps, no data augmentation, Glorot initialisation; noisy BN parameters n_μ = 0.5, n_σ = 1.25, r_μ = r_σ = 0.1; Fig. 4 step lengths in [0.5, 4] × learning rate.
+
+| # | Difference | Why | Effect on our results |
+|---|---|---|---|
+| 1 | **Shallower network:** 8 conv + 2 linear layers. The paper does not give the depth, but it reports layers #10 and #13, so its VGG has at least 13 layers. | Depth not stated; compute budget. | A possible reason (not tested) why our standard network reaches 74.6% instead of 80% test accuracy; it still fits the training set (99.8%), so the gap is in generalisation. In Fig. 3 we report conv layers 5 and 8 (our last conv layer) instead of the paper's layers 5 and 10, so ICS values are compared by trend only. |
+| 2 | **No input normalisation, no momentum** (images scaled to [0, 1] only). | Not stated in the paper. | The standard network stays at chance-level loss (2.30) for the first ~400 steps; possibly part of the test-accuracy gap. Not tested. |
+| 3 | **Fig. 1(c) measurement point:** conv output before BatchNorm/ReLU. | Not stated in the paper. Measured after BN, the distribution would look stable by construction. | Shows that the pre-BN distribution keeps shifting in the BN network as well. This is our interpretation. |
+| 4 | **Noisy BN noise switched off at test time.** | Not stated in the paper. | Noisy BN test accuracy is low (69.5 ± 1.0%) because test conditions differ from training. The paper's claim concerns training accuracy, which is not affected. |
+| 5 | **Snapshots every 500 steps;** Fig. 3 averages 20 random batches; Fig. 4 uses the training batch of that step. | Analyses run from saved snapshots without retraining. Batch choice not stated in the paper. | Curves are sparser than the paper's. |
+| 6 | **Training loss reaches ~1e-4 after ~6,000 steps** (no augmentation, as in the paper). | Same setup as the paper. | Late in training the Fig. 4 measurements say little about the landscape; values near 20 in Fig. 4(c) equal 1/η_min and are an artefact. We interpret Fig. 4 on steps 500–5,000. |
+| 7 | **Seeds and hardware:** Figs. 1, 2 and 4 use seeds 0, 1, 2 (Fig. 4 also seed 42); Figs. 1(c) and 3 use seed 42 only. Seeds 0 and 1 ran on a Colab T4, seed 2 on a local RTX 3050 (resumed twice), seed 42 on a laptop. | Free GPU platforms, shared across the group. | Seed-to-seed spread is small (± 0.8 points for BN test accuracy); no hardware effect visible. |
+| 8 | **Not run:** learning rate 0.5 for the full 15,000 steps, a deeper VGG. | One run takes about 40 minutes on a free Colab GPU. | Differences 1–2 could not be tested directly. |
+
 ## How to run
 
 Install the dependencies (Colab and Kaggle already have them):
