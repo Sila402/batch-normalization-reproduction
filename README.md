@@ -47,13 +47,54 @@ This project aims to:
 
 The reproduction focuses on selected experiments rather than a complete replication of every result in the paper.
 
-**Project status:** Figure 1 and learning-rate sensitivity experiments have been completed. Gradient analysis is planned.
+**Project status:** All planned experiments are complete.
+
+| Paper figure | What we measure | Seeds | Results |
+|---|---|---|---|
+| Fig. 1(a–b) | Training and test accuracy, with and without BatchNorm | 0, 1, 2 (+ 42) | [`results/multi_seed/`](final_reproduction/results/multi_seed/) |
+| Fig. 1(c) | Activation distribution of a conv layer during training | 42 | [`results/figure1c/`](final_reproduction/results/figure1c/) |
+| Fig. 2 | Training with "noisy" BatchNorm (injected distribution shift) | 0, 1, 2 | [`results/multi_seed/`](final_reproduction/results/multi_seed/), [`results/figure2/`](final_reproduction/results/figure2/) |
+| Fig. 3 | Internal covariate shift (Definition 2.1) | 42 | [`results/figure3/`](final_reproduction/results/figure3/) |
+| Fig. 4 | Loss landscape, gradient predictiveness, β-smoothness | 0, 1, 2, 42 | [`results/figure4/`](final_reproduction/results/figure4/), mean over seeds in [`lr0.1_mean/`](final_reproduction/results/figure4/lr0.1_mean/) |
+| (extra) | Learning-rate sensitivity, 500 steps | 42 | [`results/lr_sensitivity/`](final_reproduction/results/lr_sensitivity/) |
+
+## How to run
+
+Install the dependencies (Colab and Kaggle already have them):
+
+```bash
+pip install -r requirements.txt
+```
+
+All commands are run from the repository root. CIFAR-10 is downloaded automatically to `data/`.
+
+1. **Training (Fig. 1, Fig. 2).** One run is about 40 minutes on a Colab T4 GPU. Use the [Colab training notebook](https://colab.research.google.com/github/Sila402/batch-normalization-reproduction/blob/main/colab/train_runs.ipynb) (checkpoints go to Google Drive and `--resume` continues an interrupted run), or locally:
+
+   ```bash
+   python -m final_reproduction.experiments.train_figure1 --model with_bn --seed 0
+   ```
+
+   `--model` is `with_bn`, `without_bn` or `noisy_bn`. A snapshot of the weights is saved every 500 steps; all analyses below use these snapshots and need no further training.
+
+2. **Fig. 1(a–b) and Fig. 2 accuracy, mean ± std over seeds:** `python -m final_reproduction.experiments.summarize_runs` (see the next section).
+
+3. **Fig. 1(c), activation distributions:** `python -m final_reproduction.experiments.analyze_activations --seed <N>`
+
+4. **Fig. 3, internal covariate shift:** `python -m final_reproduction.experiments.analyze_ics --seed <N>`
+
+5. **Fig. 4, one seed:** `python -m final_reproduction.experiments.figure4 --seed <N>`
+
+6. **Fig. 4, mean ± std over seeds 0–2:** `python -m final_reproduction.experiments.summarize_figure4`
+
+For steps 3–5, seed 42 reads the original runs in `results/with_bn/` and `results/without_bn/`. Any other seed reads `<results-root>/runs/<model>_lr0.1_seed<N>/checkpoints/` and writes to `<results-root>/<figure>/lr0.1_seed<N>/`. On Colab, with the checkpoints on Drive, add `--results-root /content/drive/MyDrive/BatchNorm_Reproduction`.
+
+Checkpoints (`*.pt`) are not stored in Git because of their size.
 
 ## Multi-seed reproduction of Figures 1 and 2
 
 Run each of the three VGG variants (`without_bn`, `with_bn`, `noisy_bn`) for 15,000 SGD steps at learning rate 0.1 and batch size 128. In the [Colab training notebook](https://colab.research.google.com/github/Sila402/batch-normalization-reproduction/blob/main/colab/train_runs.ipynb), select a T4 GPU and set all three entries in `RUNS` to the assigned seed (0, 1, or 2). Keep the generated `metrics.csv` under `final_reproduction/results/runs/<model>_lr0.1_seed<seed>/`. Checkpoints stay in the training output directory outside Git.
 
-Open the [Colab analysis notebook](https://colab.research.google.com/github/Sila402/batch-normalization-reproduction/blob/feature/multi-seed/colab/multi_seed_analysis.ipynb), or run the following from the repository root with Matplotlib installed.
+Open the [Colab analysis notebook](https://colab.research.google.com/github/Sila402/batch-normalization-reproduction/blob/main/colab/multi_seed_analysis.ipynb), or run the following from the repository root with Matplotlib installed.
 
 ```bash
 python -m final_reproduction.experiments.summarize_runs

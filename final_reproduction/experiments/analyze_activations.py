@@ -45,7 +45,9 @@ POINT_LABELS = {
     "conv_input": "conv input (after BN, ReLU, pooling)",
 }
 
-SEED = 42
+# Fixed seed for choosing images/batches, so every training seed
+# is measured on the same data.
+DATA_SEED = 42
 NUM_IMAGES = 1000
 PERCENTILES = [5, 25, 50, 75, 95]
 
@@ -58,16 +60,16 @@ def fixed_batch():
         root=str(DATA_ROOT), train=True, download=True,
         transform=transforms.ToTensor(),
     )
-    generator = torch.Generator().manual_seed(SEED)
+    generator = torch.Generator().manual_seed(DATA_SEED)
     indices = torch.randperm(len(data), generator=generator)[:NUM_IMAGES]
     images = torch.stack([data[i][0] for i in indices.tolist()])
     return images.to(DEVICE)
 
 
-def initial_model(use_bn):
+def initial_model(use_bn, seed):
     """Step 0. train_figure1.py calls set_seed() and then builds the
     model, so the same seed gives exactly the same starting weights."""
-    torch.manual_seed(SEED)
+    torch.manual_seed(seed)
     return VGGA(use_batchnorm=use_bn).to(DEVICE)
 
 
@@ -119,19 +121,50 @@ def layer_activations(model, images, layer, point):
     return captured["x"].numpy(), captured["dead"]
 
 
+def get_run_dir(results_root, model_name, lr, seed):
+    """Same folder layout as train_figure1.py and figure4.py.
+
+    Seed 42 / LR 0.1 lives in results/with_bn and results/without_bn.
+    Every other run lives in <results_root>/runs/<model>_lr<lr>_seed<seed>.
+    On Colab, pass the parent of the Drive `runs` folder as results_root.
+    """
+    if seed == 42 and lr == 0.1:
+        return results_root / model_name
+    return results_root / "runs" / f"{model_name}_lr{lr}_seed{seed}"
+
+
+def default_out_dir(results_root, lr, seed):
+    """Seed 42 keeps its original output folder; other seeds get their own."""
+    if seed == 42 and lr == 0.1:
+        return OUTPUT_DIR
+    return results_root / OUTPUT_DIR.name / f"lr{lr}_seed{seed}"
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--layers", type=int, nargs="+", default=[3, 6])
     parser.add_argument("--point", choices=list(POINT_LABELS),
                         default="pre_bn")
+    parser.add_argument("--seed", type=int, default=42,
+                        help="Training seed of the runs to analyse.")
+    parser.add_argument("--results-root", type=Path, default=RESULTS_ROOT,
+                        help="Folder that contains runs/ (on Colab: "
+                             "/content/drive/MyDrive/BatchNorm_Reproduction).")
+    parser.add_argument("--out-dir", type=Path, default=None)
+    parser.add_argument("--lr", type=float, default=0.1,
+                        help="Learning rate of the runs (folder name only).")
     args = parser.parse_args()
+    out_dir = args.out_dir or default_out_dir(
+        args.results_root, args.lr, args.seed)
 
-    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    print("Seed:", args.seed, "| output:", out_dir, flush=True)
     images = fixed_batch()
     rows = []
 
     for name, use_bn in [("with_bn", True), ("without_bn", False)]:
-        ckpt_dir = RESULTS_ROOT / name / "checkpoints"
+        ckpt_dir = get_run_dir(
+            args.results_root, name, args.lr, args.seed) / "checkpoints"
         snapshots = sorted(ckpt_dir.glob("step_*.pt"))
         if not snapshots:
             raise FileNotFoundError(f"No snapshots in {ckpt_dir}")
@@ -141,7 +174,7 @@ def main():
         ]
 
         for step, path in entries:
-            model = (initial_model(use_bn) if path is None
+            model = (initial_model(use_bn, args.seed) if path is None
                      else load_snapshot(path, use_bn))
             for layer in args.layers:
                 acts, dead = layer_activations(
@@ -157,7 +190,7 @@ def main():
             print(f"{name} step {step} done", flush=True)
             del model
 
-    csv_path = OUTPUT_DIR / f"activation_percentiles_{args.point}.csv"
+    csv_path = out_dir / f"activation_percentiles_{args.point}.csv"
     with open(csv_path, "w", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
         writer.writeheader()
@@ -190,7 +223,7 @@ def main():
         axes[1].legend()
         fig.suptitle(POINT_LABELS[args.point])
         fig.tight_layout()
-        path = OUTPUT_DIR / f"layer{layer}_{args.point}_distribution.png"
+        path = out_dir / f"layer{layer}_{args.point}_distribution.png"
         fig.savefig(path, dpi=200)
         plt.close(fig)
         print("Saved:", path)
