@@ -48,7 +48,9 @@ DATA_ROOT = ROOT.parent / "data"
 RESULTS_ROOT = ROOT / "results"
 OUTPUT_DIR = RESULTS_ROOT / "figure3"
 
-SEED = 42
+# Fixed seed for choosing images/batches, so every training seed
+# is measured on the same data.
+DATA_SEED = 42
 BATCH_SIZE = 128
 
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -109,9 +111,9 @@ def ics_for_batch(model, images, labels, lr):
     return results
 
 
-def initial_model(use_bn):
+def initial_model(use_bn, seed):
     """Step 0: same seed, same initial weights as train_figure1.py."""
-    torch.manual_seed(SEED)
+    torch.manual_seed(seed)
     return VGGA(use_batchnorm=use_bn).to(DEVICE)
 
 
@@ -122,6 +124,25 @@ def load_snapshot(path, use_bn):
     return model
 
 
+def get_run_dir(results_root, model_name, lr, seed):
+    """Same folder layout as train_figure1.py and figure4.py.
+
+    Seed 42 / LR 0.1 lives in results/with_bn and results/without_bn.
+    Every other run lives in <results_root>/runs/<model>_lr<lr>_seed<seed>.
+    On Colab, pass the parent of the Drive `runs` folder as results_root.
+    """
+    if seed == 42 and lr == 0.1:
+        return results_root / model_name
+    return results_root / "runs" / f"{model_name}_lr{lr}_seed{seed}"
+
+
+def default_out_dir(results_root, lr, seed):
+    """Seed 42 keeps its original output folder; other seeds get their own."""
+    if seed == 42 and lr == 0.1:
+        return OUTPUT_DIR
+    return results_root / OUTPUT_DIR.name / f"lr{lr}_seed{seed}"
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--lr", type=float, default=0.1,
@@ -130,9 +151,18 @@ def main():
                         help="Random batches averaged per snapshot.")
     parser.add_argument("--plot-layers", type=int, nargs="+",
                         default=[5, 8])
+    parser.add_argument("--seed", type=int, default=42,
+                        help="Training seed of the runs to analyse.")
+    parser.add_argument("--results-root", type=Path, default=RESULTS_ROOT,
+                        help="Folder that contains runs/ (on Colab: "
+                             "/content/drive/MyDrive/BatchNorm_Reproduction).")
+    parser.add_argument("--out-dir", type=Path, default=None)
     args = parser.parse_args()
+    out_dir = args.out_dir or default_out_dir(
+        args.results_root, args.lr, args.seed)
 
-    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    print("Seed:", args.seed, "| output:", out_dir, flush=True)
     data = datasets.CIFAR10(
         root=str(DATA_ROOT), train=True, download=True,
         transform=transforms.ToTensor(),
@@ -140,7 +170,8 @@ def main():
     rows = []
 
     for name, use_bn in [("with_bn", True), ("without_bn", False)]:
-        ckpt_dir = RESULTS_ROOT / name / "checkpoints"
+        ckpt_dir = get_run_dir(
+            args.results_root, name, args.lr, args.seed) / "checkpoints"
         snapshots = sorted(ckpt_dir.glob("step_*.pt"))
         if not snapshots:
             raise FileNotFoundError(f"No snapshots in {ckpt_dir}")
@@ -149,12 +180,12 @@ def main():
         ]
 
         for step, path in entries:
-            model = (initial_model(use_bn) if path is None
+            model = (initial_model(use_bn, args.seed) if path is None
                      else load_snapshot(path, use_bn))
             model.train()
 
             # Same batches for both models at the same step.
-            generator = torch.Generator().manual_seed(SEED + step)
+            generator = torch.Generator().manual_seed(DATA_SEED + step)
             sums = None
             for _ in range(args.batches):
                 idx = torch.randint(len(data), (BATCH_SIZE,),
@@ -179,7 +210,7 @@ def main():
             print(f"{name} step {step} done", flush=True)
             del model
 
-    csv_path = OUTPUT_DIR / "ics.csv"
+    csv_path = out_dir / "ics.csv"
     with open(csv_path, "w", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
         writer.writeheader()
@@ -213,7 +244,7 @@ def main():
             ax.grid(alpha=0.3)
     axes[0, 2].legend()
     fig.tight_layout()
-    path = OUTPUT_DIR / "ics.png"
+    path = out_dir / "ics.png"
     fig.savefig(path, dpi=200)
     plt.close(fig)
     print("Saved:", path)
