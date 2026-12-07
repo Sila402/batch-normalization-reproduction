@@ -52,9 +52,9 @@ The reproduction focuses on selected experiments rather than a complete replicat
 | Paper figure | What we measure | Seeds | Results |
 |---|---|---|---|
 | Fig. 1(a–b) | Training and test accuracy, with and without BatchNorm | 0, 1, 2 (+ 42) | [`results/multi_seed/`](final_reproduction/results/multi_seed/) |
-| Fig. 1(c) | Activation distribution of a conv layer during training | 42, 0 | [`results/figure1c/`](final_reproduction/results/figure1c/) (seed 0 in `lr0.1_seed0/`) |
+| Fig. 1(c) | Activation distribution of a conv layer during training | 42, 0, 1, 2 | [`results/figure1c/`](final_reproduction/results/figure1c/) (seeds 0–2 in `lr0.1_seed{0,1,2}/`) |
 | Fig. 2 | Training with "noisy" BatchNorm (injected distribution shift) | 0, 1, 2 | [`results/multi_seed/`](final_reproduction/results/multi_seed/), [`results/figure2/`](final_reproduction/results/figure2/) |
-| Fig. 3 | Internal covariate shift (Definition 2.1) | 42, 0 | [`results/figure3/`](final_reproduction/results/figure3/) (seed 0 in `lr0.1_seed0/`) |
+| Fig. 3 | Internal covariate shift (Definition 2.1) | 42, 0, 1, 2 | [`results/figure3/`](final_reproduction/results/figure3/) (seeds 0–2 in `lr0.1_seed{0,1,2}/`) |
 | Fig. 4 | Loss landscape, gradient predictiveness, β-smoothness | 0, 1, 2, 42 | [`results/figure4/`](final_reproduction/results/figure4/), mean over seeds in [`lr0.1_mean/`](final_reproduction/results/figure4/lr0.1_mean/) |
 | (extra) | Learning-rate sensitivity, 500 steps | 42 | [`results/lr_sensitivity/`](final_reproduction/results/lr_sensitivity/) |
 
@@ -65,7 +65,7 @@ The reproduction focuses on selected experiments rather than a complete replicat
 | Test accuracy with BatchNorm (Fig. 1) | 83% | 82.5 ± 0.8% (seeds 0–2, mean of the last 10 evaluations) |
 | Test accuracy without BatchNorm (Fig. 1) | 80% | 74.6 ± 0.5% (see differences 1–2 below) |
 | Noisy BatchNorm trains about as fast as BatchNorm (Fig. 2) | Yes | Yes: training accuracy at step 2,000 is 86.9% (BN), 81.8% (noisy BN), 54.7% (standard), mean of seeds 0–2 |
-| BatchNorm does not reduce internal covariate shift (Fig. 3) | Yes | Yes, no consistent reduction (seeds 42 and 0). Mean cosine between G and G′ over steps 500–5,000, BN vs. standard: conv layer 5 0.37 vs. 0.68 (seed 42) and 0.34 vs. 0.55 (seed 0), i.e. more shift with BN; conv layer 8 0.17 vs. 0.17 (seed 42) and 0.16 vs. 0.03 (seed 0) |
+| BatchNorm does not reduce internal covariate shift (Fig. 3) | Yes | Yes, no consistent reduction (seeds 42, 0, 1, 2). Mean cosine between G and G′ over steps 500–5,000, BN vs. standard: conv layer 5 0.37 vs. 0.68 (seed 42), 0.34 vs. 0.55 (seed 0), 0.40 vs. 0.54 (seed 1), 0.39 vs. 0.52 (seed 2), i.e. more shift with BN; conv layer 8 0.17 vs. 0.17 (seed 42), 0.16 vs. 0.03 (seed 0), 0.17 vs. 0.02 (seed 1), 0.19 vs. −0.12 (seed 2) |
 | BatchNorm makes the loss landscape smoother (Fig. 4) | Yes | Yes during steps 500–5,000: loss range 0.15 ± 0.07 (BN) vs. 1.72 ± 0.14 (standard); max gradient change 2.1 ± 0.3 vs. 13.7 ± 0.7 (seeds 0–2) |
 
 ## Differences from the paper
@@ -80,7 +80,7 @@ The reproduction focuses on selected experiments rather than a complete replicat
 | 4 | **Noisy BN noise switched off at test time.** | Not stated in the paper. | Noisy BN test accuracy is low (69.5 ± 1.0%) because test conditions differ from training. The paper's claim concerns training accuracy, which is not affected. |
 | 5 | **Snapshots every 500 steps;** Fig. 3 averages 20 random batches; Fig. 4 uses the training batch of that step. | Analyses run from saved snapshots without retraining. Batch choice not stated in the paper. | Curves are sparser than the paper's. |
 | 6 | **Training loss reaches ~1e-4 after ~6,000 steps** (no augmentation, as in the paper). | Same setup as the paper. | Late in training the Fig. 4 measurements say little about the landscape; values near 20 in Fig. 4(c) equal 1/η_min and are an artefact. We interpret Fig. 4 on steps 500–5,000. |
-| 7 | **Seeds and hardware:** Figs. 1, 2 and 4 use seeds 0, 1, 2 (Fig. 4 also seed 42); Figs. 1(c) and 3 use seeds 42 and 0. Seeds 0 and 1 ran on a Colab T4, seed 2 on a local RTX 3050 (resumed twice), seed 42 on a laptop; the seed 0 analyses for Figs. 1(c) and 3 ran on a Colab A100. | Free GPU platforms, shared across the group. | Seed-to-seed spread is small (± 0.8 points for BN test accuracy); no hardware effect visible. |
+| 7 | **Seeds and hardware:** Figs. 1, 2 and 4 use seeds 0, 1, 2 (Fig. 4 also seed 42); Figs. 1(c) and 3 use seeds 42, 0, 1, 2. Seeds 0 and 1 ran on a Colab T4, seed 2 on a local RTX 3050 (resumed twice), seed 42 on a laptop; the seed 0 analyses for Figs. 1(c) and 3 ran on a Colab A100. | Free GPU platforms, shared across the group. | Seed-to-seed spread is small (± 0.8 points for BN test accuracy); no hardware effect visible. |
 | 8 | **Not run:** learning rate 0.5 for the full 15,000 steps, a deeper VGG. | One run takes about 40 minutes on a free Colab GPU. | Differences 1–2 could not be tested directly. |
 
 ## How to run
